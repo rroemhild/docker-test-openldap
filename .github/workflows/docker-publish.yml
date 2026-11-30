@@ -41,7 +41,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push docker-test-openldap:${{ env.imagetag }}
+      - name: Build and push kube-test-openldap:${{ env.imagetag }}
         uses: docker/build-push-action@v7
         with:
           file: Dockerfile
