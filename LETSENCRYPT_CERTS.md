@@ -38,3 +38,5 @@ cp fullchain-*.pem ldap/fullchain.crt
 cp cert-*.pem ldap/ldap.crt
 cp privkey-1623520297.pem ldap/ldap.key
 ```
+
+The container runs as the non-root `slapd` user, so `ldap/ldap.key` must be readable by that user. Set its owner or group accordingly (for example with `chown`) instead of making the key world-readable.

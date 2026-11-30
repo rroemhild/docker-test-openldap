@@ -24,9 +24,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /etc/ldap/ssl /bootstrap
 
-# Add s6-overlay
-ADD https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.1/s6-overlay-amd64-installer /tmp/
-RUN chmod +x /tmp/s6-overlay-amd64-installer && /tmp/s6-overlay-amd64-installer /
+# Run slapd as the non-root user slapd (Debian's openldap account is renamed)
+RUN groupmod -n slapd openldap \
+    && usermod -l slapd openldap \
+    && mkdir -p /run/slapd \
+    && chown -R slapd:slapd /etc/ldap/slapd.d /etc/ldap/ssl /var/lib/ldap /run/slapd
 
 # ADD rootfs files
 ADD ./rootfs /
@@ -35,11 +37,13 @@ VOLUME ["/etc/ldap/slapd.d", "/etc/ldap/ssl", "/var/lib/ldap", "/run/slapd"]
 
 EXPOSE 10389 10636
 
-CMD ["/init"]
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
 
 # Add a healthcheck script
 RUN echo '#!/bin/sh' > /healthcheck.sh && \
-    echo 'ldapsearch -H ldap://127.0.0.1:10389 -D "${LDAP_BINDDN}" -w "${LDAP_SECRET}" -b "${LDAP_BINDDN}" >/dev/null 2>&1 || exit 1' >> /healthcheck.sh && \
+    echo 'LDAPTLS_REQCERT=never ldapsearch -H ldap://127.0.0.1:10389 -ZZ -D "${LDAP_BINDDN}" -w "${LDAP_SECRET}" -b "${LDAP_BINDDN#*,}" -s base >/dev/null 2>&1 || exit 1' >> /healthcheck.sh && \
     chmod +x /healthcheck.sh
+
+USER slapd
 
 HEALTHCHECK CMD /healthcheck.sh

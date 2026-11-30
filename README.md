@@ -57,6 +57,8 @@ LDAPTLS_REQCERT=never ldapsearch -H ldap://localhost:10389 -ZZ -x -b "ou=people,
 * /var/lib/ldap
 * /run/slapd
 
+The container runs as the non-root user `slapd`. Host directories bind-mounted on these paths must be writable by this user, and the TLS key (`LDAP_SSL_KEY`) must be readable by it.
+
 
 ## LDAP structure
 
